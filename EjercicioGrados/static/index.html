@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThermoAI — Conversor Neuronal °C → °F & K</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2a3 3 0 0 0-3 3v8.17a5 5 0 1 0 6 0V5a3 3 0 0 0-3-3Z" stroke="currentColor" stroke-width="1.8"/>
+            <circle cx="12" cy="17" r="2.2" fill="currentColor"/>
+            <path d="M12 14.8V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ThermoAI <span class="tag">Dense(1 → 2)</span></h1>
+          <p class="subtitle">Modelo neuronal de <code>Tarea_Celsius_a_Fahrenheit_y_Kelvin.ipynb</code></p>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <div class="pill" id="status-pill">
+          <span class="dot pulse"></span>
+          <span>Motor IA Activo</span>
+        </div>
+        <div class="pill mono" id="header-loss-pill">MSE: —</div>
+        <div class="pill mono" id="header-epochs-pill">Épocas: —</div>
+      </div>
+    </header>
+
+    <!-- Main Conversion Workspace -->
+    <main class="main-grid">
+      <!-- Left: Input + Interactive Thermometer -->
+      <section class="card input-card">
+        <div class="card-header">
+          <div>
+            <span class="eyebrow">Entrada del Modelo</span>
+            <h2>Temperatura en Celsius</h2>
+          </div>
+          <span class="thermal-state-badge" id="thermal-state-badge">Templado</span>
+        </div>
+
+        <div class="thermo-layout">
+          <!-- Interactive SVG Thermometer -->
+          <div class="thermometer-wrap" aria-label="Termómetro interactivo">
+            <svg class="thermometer-svg" viewBox="0 0 90 290">
+              <defs>
+                <linearGradient id="mercuryGrad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0%" stop-color="#38bdf8" />
+                  <stop offset="50%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#ef4444" />
+                </linearGradient>
+                <filter id="glow">
+                  <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                  <feMerge>
+                    <feMergeNode in="coloredBlur" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+              </defs>
+              <!-- Scale ticks -->
+              <g class="ticks" stroke="rgba(148,163,184,0.35)" stroke-width="1.2">
+                <line x1="58" y1="30" x2="68" y2="30" />
+                <line x1="58" y1="68" x2="65" y2="68" />
+                <line x1="58" y1="106" x2="68" y2="106" />
+                <line x1="58" y1="144" x2="65" y2="144" />
+                <line x1="58" y1="182" x2="68" y2="182" />
+                <line x1="58" y1="220" x2="65" y2="220" />
+              </g>
+              <g class="tick-labels" fill="rgba(148,163,184,0.75)" font-size="9" font-family="JetBrains Mono, monospace">
+                <text x="71" y="33">150°</text>
+                <text x="71" y="109">50°</text>
+                <text x="71" y="185">-50°</text>
+              </g>
+              <!-- Outer tube -->
+              <rect x="27" y="18" width="24" height="208" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(255,255,255,0.14)" stroke-width="2" />
+              <circle cx="39" cy="244" r="24" fill="rgba(15,23,42,0.85)" stroke="rgba(255,255,255,0.14)" stroke-width="2" />
+              <!-- Mercury fill -->
+              <rect id="thermo-fill" x="33" y="120" width="12" height="114" rx="6" fill="url(#mercuryGrad)" filter="url(#glow)" />
+              <circle id="thermo-bulb" cx="39" cy="244" r="16" fill="#38bdf8" filter="url(#glow)" />
+              <!-- Glass shine -->
+              <rect x="31" y="25" width="4" height="190" rx="2" fill="rgba(255,255,255,0.12)" />
+            </svg>
+          </div>
+
+          <!-- Numeric Controls -->
+          <div class="input-controls">
+            <div class="celsius-input-box">
+              <input
+                type="number"
+                id="celsius-input"
+                value="51"
+                step="0.1"
+                min="-273.15"
+                max="100000"
+                aria-label="Temperatura en grados Celsius"
+              />
+              <span class="unit-suffix">°C</span>
+            </div>
+
+            <div class="slider-group">
+              <input
+                type="range"
+                id="celsius-slider"
+                min="-100"
+                max="200"
+                step="0.5"
+                value="51"
+                aria-label="Deslizador de temperatura Celsius"
+              />
+              <div class="slider-bounds mono">
+                <span>-100 °C</span>
+                <span>0 °C</span>
+                <span>100 °C</span>
+                <span>200 °C</span>
+              </div>
+            </div>
+
+            <div class="presets-block">
+              <span class="presets-label">Puntos de referencia</span>
+              <div class="presets-grid">
+                <button class="preset-btn" data-temp="-273.15"><span>-273.15°</span><small>Cero Abs.</small></button>
+                <button class="preset-btn" data-temp="-40"><span>-40°</span><small>°C = °F</small></button>
+                <button class="preset-btn" data-temp="0"><span>0°</span><small>Congelación</small></button>
+                <button class="preset-btn" data-temp="22"><span>22°</span><small>Ambiente</small></button>
+                <button class="preset-btn" data-temp="37"><span>37°</span><small>Corporal</small></button>
+                <button class="preset-btn active" data-temp="51"><span>51°</span><small>Test Colab</small></button>
+                <button class="preset-btn" data-temp="100"><span>100°</span><small>Ebullición</small></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: AI Predictions + Neural Pipeline -->
+      <section class="outputs-column">
+        <div class="prediction-cards">
+          <!-- Fahrenheit Card -->
+          <article class="card pred-card pred-fahrenheit">
+            <div class="pred-top">
+              <div>
+                <span class="eyebrow">Salida Neurona 1</span>
+                <h3>Fahrenheit</h3>
+              </div>
+              <span class="accuracy-chip" id="f-error-chip">Δ 0.0000 °F</span>
+            </div>
+
+            <div class="pred-value-row">
+              <span class="pred-number mono" id="f-ai-value">123.80</span>
+              <span class="pred-unit">°F</span>
+            </div>
+
+            <div class="gauge-track">
+              <div class="gauge-fill gauge-f" id="f-gauge-fill"></div>
+            </div>
+
+            <div class="pred-meta mono">
+              <span>Fórmula real: <strong id="f-exact-value">123.80 °F</strong></span>
+              <span id="f-norm-value">norm: —</span>
+            </div>
+          </article>
+
+          <!-- Kelvin Card -->
+          <article class="card pred-card pred-kelvin">
+            <div class="pred-top">
+              <div>
+                <span class="eyebrow">Salida Neurona 2</span>
+                <h3>Kelvin</h3>
+              </div>
+              <span class="accuracy-chip" id="k-error-chip">Δ 0.0000 K</span>
+            </div>
+
+            <div class="pred-value-row">
+              <span class="pred-number mono" id="k-ai-value">324.15</span>
+              <span class="pred-unit">K</span>
+            </div>
+
+            <div class="gauge-track">
+              <div class="gauge-fill gauge-k" id="k-gauge-fill"></div>
+            </div>
+
+            <div class="pred-meta mono">
+              <span>Fórmula real: <strong id="k-exact-value">324.15 K</strong></span>
+              <span id="k-norm-value">norm: —</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Live Neural Pipeline Visualizer -->
+        <section class="card neural-card">
+          <div class="card-header compact">
+            <div>
+              <span class="eyebrow">Inferencia en Tiempo Real</span>
+              <h3>Flujo Interno de la Red Neuronal</h3>
+            </div>
+            <span class="mono badge-soft">Z-score → Dense(2) → Desnormalización</span>
+          </div>
+
+          <div class="pipeline-diagram">
+            <div class="pipe-node">
+              <span class="pipe-label">Entrada x</span>
+              <strong class="mono" id="pipe-x">51.00 °C</strong>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node">
+              <span class="pipe-label">x_norm = (x - μc)/σc</span>
+              <strong class="mono" id="pipe-x-norm">0.5827</strong>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node highlight">
+              <span class="pipe-label">Capa Dense (W·x + b)</span>
+              <div class="weights-mini mono">
+                <span id="pipe-wf">W₁: 1.0000 | b₁: 0.0000</span>
+                <span id="pipe-wk">W₂: 1.0000 | b₂: 0.0000</span>
+              </div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-node">
+              <span class="pipe-label">Salida (IA)</span>
+              <strong class="mono" id="pipe-out">123.80 °F / 324.15 K</strong>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <!-- Bottom Interactive Lab Tabs -->
+    <section class="card lab-section">
+      <div class="tabs-bar">
+        <div class="tabs-nav" role="tablist">
+          <button class="tab-btn active" data-tab="training" role="tab">Laboratorio de Entrenamiento</button>
+          <button class="tab-btn" data-tab="batch" role="tab">Conversor por Lotes (CSV)</button>
+          <button class="tab-btn" data-tab="dataset" role="tab">Dataset del Notebook</button>
+        </div>
+        <span class="tabs-hint mono">Optimizador Adam · Loss: Mean Squared Error</span>
+      </div>
+
+      <!-- Tab 1: Training Playground & Loss Curve -->
+      <div class="tab-panel active" id="tab-training">
+        <div class="training-grid">
+          <div class="chart-panel">
+            <div class="panel-head">
+              <div>
+                <h4>Curva de Aprendizaje (Pérdida MSE por Época)</h4>
+                <p>Pasa el cursor sobre la gráfica para inspeccionar la convergencia del modelo</p>
+              </div>
+              <span class="mono loss-badge" id="chart-final-loss">Loss final: —</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="loss-chart"></canvas>
+              <div class="chart-tooltip mono" id="chart-tooltip" hidden></div>
+            </div>
+          </div>
+
+          <div class="train-controls-panel">
+            <div class="equations-box">
+              <h4>Ecuaciones Descubiertas vs. Física</h4>
+              <div class="eq-row">
+                <span class="eq-title">Fahrenheit</span>
+                <div class="eq-formulas mono">
+                  <span class="ia-eq" id="eq-f-ai">IA: —</span>
+                  <span class="real-eq">Real: 1.8000·C + 32.0000</span>
+                </div>
+              </div>
+              <div class="eq-row">
+                <span class="eq-title">Kelvin</span>
+                <div class="eq-formulas mono">
+                  <span class="ia-eq" id="eq-k-ai">IA: —</span>
+                  <span class="real-eq">Real: 1.0000·C + 273.1500</span>
+                </div>
+              </div>
+            </div>
+
+            <form id="retrain-form" class="retrain-form">
+              <h4>Experimentar con Hiperparámetros</h4>
+              <p class="form-desc">Prueba entrenar con pocas épocas (ej. 25) para ver cómo comete errores, o restaura las 1000 del notebook.</p>
+              <div class="form-row">
+                <label>
+                  <span>Épocas</span>
+                  <input type="number" id="train-epochs" min="5" max="5000" value="1000" />
+                </label>
+                <label>
+                  <span>Learning Rate</span>
+                  <input type="number" id="train-lr" min="0.0005" max="2" step="0.005" value="0.05" />
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="retrain-btn">Reentrenar Modelo IA</button>
+                <button type="button" class="btn btn-ghost" id="reset-train-btn">Restaurar Original</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Batch Converter -->
+      <div class="tab-panel" id="tab-batch">
+        <div class="batch-layout">
+          <div class="batch-input-col">
+            <h4>Lista de temperaturas (°C)</h4>
+            <p class="form-desc">Ingresa valores separados por comas o saltos de línea para procesarlos con la red neuronal.</p>
+            <textarea id="batch-textarea" rows="7">-40, -10, 0, 15, 22, 37.5, 51, 100, 180, 250</textarea>
+            <div class="form-actions">
+              <button type="button" class="btn btn-primary" id="run-batch-btn">Convertir Lote con IA</button>
+              <button type="button" class="btn btn-ghost" id="download-csv-btn">Descargar CSV</button>
+            </div>
+          </div>
+
+          <div class="batch-table-col">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Celsius (°C)</th>
+                    <th>Fahrenheit (IA)</th>
+                    <th>Fahrenheit (Real)</th>
+                    <th>Kelvin (IA)</th>
+                    <th>Kelvin (Real)</th>
+                    <th>Error Máx</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Dataset -->
+      <div class="tab-panel" id="tab-dataset">
+        <div class="dataset-head">
+          <div>
+            <h4>Las 15 muestras originales de entrenamiento</h4>
+            <p class="form-desc">Haz clic en cualquier fila para cargarla en el conversor y verificar la predicción de la IA.</p>
+          </div>
+          <div class="norm-stats mono" id="norm-stats-box">μc: — · σc: —</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table clickable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Entrada (°C)</th>
+                <th>Fahrenheit Objetivo (°F)</th>
+                <th>Kelvin Objetivo (K)</th>
+              </tr>
+            </thead>
+            <tbody id="dataset-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

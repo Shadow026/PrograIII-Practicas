@@ -1,18 +1,6 @@
-# Entornos virtuales
-.venv/
-venv/
-env/
-
-# Python
 __pycache__/
 *.py[cod]
-*.egg-info/
-
-# Salidas generadas
-perdida.png
-
-# VS Code
-.vscode/*.log
-
-# Sistema
-.DS_Store
+*$py.class
+.venv/
+venv/
+.env
